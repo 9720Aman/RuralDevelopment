@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NRIDA Intelligence Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Modern reset & fonts */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --bg-base: #F4F7FE;
+            --bg-surface: #FFFFFF;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --accent-green: #22C55E;
+            --accent-blue: #3B82F6;
+            --accent-purple: #A855F7;
+            --accent-orange: #F97316;
+            --accent-pink: #EC4899;
+            --border-color: #E2E8F0;
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 2rem;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 1.5rem;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .header-title h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem 0;
+            color: var(--text-primary);
+        }
+
+        .header-title p {
+            color: var(--text-secondary);
+            margin: 0;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .header-kpis {
+            display: flex;
+            gap: 1.2rem;
+        }
+
+        .hkpi-badge {
+            background: var(--bg-surface);
+            box-shadow: var(--shadow-sm);
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.3s ease;
+            min-width: 100px;
+        }
+
+        .hkpi-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .hkpi-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .hkpi-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .filters-container {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .dashboard-filter {
+            padding: 0.6rem 2.5rem 0.6rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            outline: none;
+            transition: all 0.2s ease;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748B%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat, repeat;
+            background-position: right .8em top 50%, 0 0;
+            background-size: .65em auto, 100%;
+        }
+
+        .dashboard-filter:hover {
+            box-shadow: var(--shadow-md);
+            border-color: #CBD5E1;
+        }
+
+        .dashboard-filter:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1.5rem;
+        }
+
+        .card {
+            border-radius: 20px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+            color: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-green {
+            background: linear-gradient(135deg, #22C55E, #15803D);
+        }
+
+        .card-blue {
+            background: linear-gradient(135deg, #3B82F6, #1D4ED8);
+        }
+
+        .card-purple {
+            background: linear-gradient(135deg, #A855F7, #7E22CE);
+        }
+
+        .card-orange {
+            background: linear-gradient(135deg, #F97316, #C2410C);
+        }
+
+        .card-pink {
+            background: linear-gradient(135deg, #EC4899, #BE185D);
+        }
+
+        .card-label {
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+            opacity: 0.9;
+        }
+
+        .card-value {
+            font-size: 2.75rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            line-height: 1.1;
+        }
+
+        .card-unit {
+            font-size: 1.1rem;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        .card-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.25);
+            margin: 1.25rem 0 1rem 0;
+            width: 100%;
+        }
+
+        .card-subtext {
+            font-size: 0.85rem;
+            font-weight: 500;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-subtext span:last-child {
+            font-weight: 600;
+            opacity: 1;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .charts-grid-bottom {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--bg-surface);
+            border-radius: 20px;
+            padding: 1.5rem;
+            height: auto;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.3s ease;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .chart-dropdown {
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0;
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+            min-height: 0;
+            width: 100%;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-up {
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .d-1 {
+            animation-delay: 0.1s;
+        }
+
+        .d-2 {
+            animation-delay: 0.2s;
+        }
+
+        .d-3 {
+            animation-delay: 0.3s;
+        }
+
+        .d-4 {
+            animation-delay: 0.4s;
+        }
+
+        .d-5 {
+            animation-delay: 0.5s;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <header class="animate-up">
+            <div class="header-title">
+                <h1>Rural Road Infrastructure</h1>
+            </div>
+            <div class="header-actions">
+                <div class="filters-container">
+                    <select class="dashboard-filter">
+                        <option value="all">All States</option>
+                        <option value="Andhra Pradesh">Andhra Pradesh</option>
+                        <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+                        <option value="Assam">Assam</option>
+                        <option value="Bihar">Bihar</option>
+                        <option value="Chhattisgarh">Chhattisgarh</option>
+                        <option value="Goa">Goa</option>
+                        <option value="Gujarat">Gujarat</option>
+                        <option value="Haryana">Haryana</option>
+                        <option value="Himachal Pradesh">Himachal Pradesh</option>
+                        <option value="Jharkhand">Jharkhand</option>
+                        <option value="Karnataka">Karnataka</option>
+                        <option value="Kerala">Kerala</option>
+                        <option value="Madhya Pradesh">Madhya Pradesh</option>
+                        <option value="maharashtra" selected>Maharashtra</option>
+                        <option value="Manipur">Manipur</option>
+                        <option value="Meghalaya">Meghalaya</option>
+                        <option value="Mizoram">Mizoram</option>
+                        <option value="Nagaland">Nagaland</option>
+                        <option value="Odisha">Odisha</option>
+                        <option value="Punjab">Punjab</option>
+                        <option value="Rajasthan">Rajasthan</option>
+                        <option value="Sikkim">Sikkim</option>
+                        <option value="Tamil Nadu">Tamil Nadu</option>
+                        <option value="Telangana">Telangana</option>
+                        <option value="Tripura">Tripura</option>
+                        <option value="Uttar Pradesh">Uttar Pradesh</option>
+                        <option value="Uttarakhand">Uttarakhand</option>
+                        <option value="West Bengal">West Bengal</option>
+                    </select>
+                    <select class="dashboard-filter">
+                        <option value="all">All Districts</option>
+                        <option value="pune" selected>Pune District</option>
+                    </select>
+                </div>
+                <div class="header-kpis">
+                    <div class="hkpi-badge">
+                        <div class="hkpi-value" style="color: var(--accent-green);">100%</div>
+                        <div class="hkpi-label">Geotagged</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="metrics-grid">
+            <div class="card card-purple animate-up d-1">
+                <div class="card-label">Total Roads</div>
+                <div class="card-value"><span class="counter" data-target="10">0</span></div>
+                <div class="card-divider"></div>
+                <div class="card-subtext"><span>Active Segments</span><span>10</span></div>
+            </div>
+            <div class="card card-green animate-up d-2">
+                <div class="card-label">Total Road Length</div>
+                <div class="card-value"><span class="counter" data-target="672.44">0</span><span
+                        class="card-unit">km</span></div>
+                <div class="card-divider"></div>
+                <div class="card-subtext"><span>Assessed</span><span>672.44</span></div>
+            </div>
+            <div class="card card-pink animate-up d-3">
+                <div class="card-label">Geotagged Roads</div>
+                <div class="card-value"><span class="counter" data-target="8">0</span></div>
+                <div class="card-divider"></div>
+                <div class="card-subtext"><span>Geotagged</span><span>8</span></div>
+            </div>
+            <div class="card card-blue animate-up d-4">
+                <div class="card-label">Geotagged Length</div>
+                <div class="card-value"><span class="counter" data-target="532">0</span><span
+                        class="card-unit">km</span></div>
+                <div class="card-divider"></div>
+                <div class="card-subtext"><span>Coverage</span><span>79%</span></div>
+            </div>
+            <div class="card card-orange animate-up d-5">
+                <div class="card-label">Total Assets</div>
+                <div class="card-value"><span class="counter" data-target="176">0</span></div>
+                <div class="card-divider"></div>
+                <div class="card-subtext"><span>Tracked Types</span><span>176</span></div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card animate-up d-3">
+                <div class="chart-header">
+                    <div class="chart-title">Geotagged Roads Map</div>
+                    <div class="chart-actions">
+                        <button class="chart-dropdown">View: India <svg width="12" height="12" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg></button>
+                    </div>
+                </div>
+                <div class="chart-container" id="india-map-container" style="display: flex; align-items: center; justify-content: center;">
+                    <img src="./india_map.png" alt="India Map" style="width: 100%; height: 100%; object-fit: contain; max-height: 500px;">
+                </div>
+            </div>
+
+            <div class="chart-card animate-up d-4">
+                <div class="chart-header">
+                    <div class="chart-title">Road Segments by Category</div>
+                    <div class="chart-actions">
+                        <button class="chart-dropdown">Show: This month <svg width="12" height="12" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg></button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="charts-grid-bottom">
+            <div class="chart-card animate-up d-5" style="height: 380px;">
+                <div class="chart-header">
+                    <div class="chart-title">Count by Asset Type</div>
+                    <div class="chart-actions">
+                        <button class="chart-dropdown">Show: All <svg width="12" height="12" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg></button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="assetChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Number Counter Animation
+        const animateValue = (obj, start, end, duration) => {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                const current = easeOut * (end - start) + start;
+
+                obj.innerHTML = end % 1 !== 0 ? current.toFixed(2) : Math.floor(current);
+
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else {
+                    obj.innerHTML = end;
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Animate Top KPI
+            setTimeout(() => {
+                animateValue(document.getElementById('kpi-total-km'), 0, 672.44, 2000);
+            }, 300);
+
+            // Animate Card Counters
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach((counter, index) => {
+                const target = parseFloat(counter.getAttribute('data-target'));
+                setTimeout(() => {
+                    animateValue(counter, 0, target, 2000);
+                }, 300 + (index * 100));
+            });
+
+            // Chart Configuration Base
+            Chart.defaults.color = '#64748B';
+            Chart.defaults.font.family = "'Inter', sans-serif";
+
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#FFFFFF',
+                        titleColor: '#1E293B',
+                        bodyColor: '#475569',
+                        borderColor: '#E2E8F0',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                        callbacks: {
+                            label: function (context) {
+                                return context.parsed.y || context.parsed;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false, drawBorder: false },
+                        ticks: { font: { size: 12, weight: '500' } },
+                        border: { display: false }
+                    },
+                    y: {
+                        grid: { color: '#F1F5F9', drawBorder: false, borderDash: [5, 5] },
+                        border: { display: false },
+                        beginAtZero: false,
+                        min: 10,
+                        max: 100,
+                        ticks: { font: { size: 12, weight: '500' } }
+                    }
+                },
+                animation: {
+                    y: { duration: 2000, easing: 'easeOutQuart' }
+                }
+            };
+
+            // Asset Type Chart - Bar
+            const ctxAsset = document.getElementById('assetChart').getContext('2d');
+
+            new Chart(ctxAsset, {
+                type: 'bar',
+                data: {
+                    labels: ['Bridges', 'CD Struct', 'Crash Bar', 'Shoulder', 'Protection', 'Lane Typ', 'KM Stones'],
+                    datasets: [{
+                        label: 'Count',
+                        data: [50, 100, 80, 100, 70, 90, 100],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.9)',  // Blue
+                            'rgba(34, 197, 94, 0.9)',   // Green
+                            'rgba(168, 85, 247, 0.9)',  // Purple
+                            'rgba(249, 115, 22, 0.9)',  // Orange
+                            'rgba(236, 72, 153, 0.9)',  // Pink
+                            'rgba(6, 182, 212, 0.9)',   // Cyan
+                            'rgba(234, 179, 8, 0.9)'    // Yellow
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 8,
+                        barPercentage: 0.6,
+                        hoverBackgroundColor: [
+                            '#3B82F6', '#22C55E', '#A855F7', '#F97316', '#EC4899', '#06B6D4', '#EAB308'
+                        ]
+                    }]
+                },
+                options: commonOptions
+            });
+
+            // Category Chart - Doughnut
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+
+            new Chart(ctxCat, {
+                type: 'doughnut',
+                data: {
+                    labels: ['ODR', 'VR', 'MDR', 'NH'],
+                    datasets: [{
+                        data: [6, 3, 1, 1],
+                        backgroundColor: [
+                            '#3B82F6', // Blue
+                            '#22C55E', // Green
+                            '#A855F7', // Purple
+                            '#F97316'  // Orange
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'right',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 13,
+                                    weight: '500'
+                                },
+                                color: '#64748B'
+                            }
+                        },
+                        tooltip: commonOptions.plugins.tooltip
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
